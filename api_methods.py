@@ -90,10 +90,14 @@ class api_methods():
             post_count = self.safebooru_count_api(tag_name)
             
         #Determine which image to randomly grab
-        post_count_pages = (post_count//100)*100
-        random_limit = random.randint(0, post_count_pages)
-        sbr_img_index = random.randint(0, random_limit - post_count_pages if random_limit == post_count_pages else 99)
-        sbr_img_number = random_limit * 100 + sbr_img_index
+        if post_count > 100:
+            post_count_pages = (post_count//100)
+            random_limit = random.randint(0, post_count_pages)
+            sbr_img_index = random.randint(0, post_count_pages - random_limit*100 if random_limit == post_count_pages else 99)
+            sbr_img_number = random_limit * 100 + sbr_img_index
+        else:
+            sbr_img_index = sbr_img_number = random.randint(0, post_count)
+        print(sbr_img_number)
 
         #Random Image ID -> Image URL
         async with aiohttp.ClientSession() as session:
