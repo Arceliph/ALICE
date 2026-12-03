@@ -21,7 +21,8 @@ def ALICE():
 
     api_toolkit = api_methods.api_methods()
 
-    sbr_waifu_dict = {"furina":"furina_(genshin_impact)"}
+    sbr_waifu_dict = {"furina":"furina_(genshin_impact)", "hutao":"hu_tao_(genshin_impact)"}
+    sbr_count_dict = {"furina":7000, "hutao":7000}
 
 
     @bot.event
@@ -99,9 +100,40 @@ def ALICE():
 
     @bot.command()
     async def rw(ctx, *, msg):
-        """Access Safebooru's API for a defined tag"""
-        msg = sbr_waifu_dict.get(msg)
-        await api_toolkit.safebooru_request_api(ctx, tag_name=msg)
+        """
+        Access Safebooru's API for a defined tag
+        Format: !rw [Waifu tag] or !rw [Waifu Alias] [Safebooru Waifu Tag]
+        """
+        #use dict for message handler
+        #add case for new waifu names
+        #TODO: add basic searching option (at least valid/invalid names)
+        #TODO: save post count for dict saved waifus to remove 1 API call
+        if not msg.isprintable():
+            await ctx.send(f"Error: Invalid search tag")
+            return
+
+        if msg in sbr_waifu_dict and msg in sbr_count_dict:
+            await api_toolkit.safebooru_request_api(ctx, tag_name=sbr_waifu_dict[msg], post_count=sbr_count_dict[msg])
+            return
+        
+        msg_split = msg.split()
+        if len(msg_split) > 2:
+            await ctx.send(f"Error: Waifu search must be formatted as !rw [Waifu Alias] [Safebooru Waifu Tag]")
+        elif len(msg_split) == 0:
+            await ctx.send(f"Error: No Waifu to search for")
+        elif len(msg.split()) == 2 and not msg_split[1].isdecimal():
+            await ctx.send(f"{msg.split()[0]} not found, searching...")
+            #Check Safebooru for Waifu
+            post_count = await api_toolkit.safebooru_count_api(tag_name=msg_split[1])
+            if post_count:
+                sbr_waifu_dict.update({msg_split[0]:msg_split[1]})
+                sbr_count_dict.update({msg_split[0]:post_count})
+                await api_toolkit.safebooru_request_api(ctx, tag_name=sbr_waifu_dict[msg_split[0]], post_count=post_count)
+                return
+            else:
+                await ctx.send(f"Error: {msg_split[1]} does not exist, cannot create alias for {msg_split[0]}")
+
+        
 
     @bot.command()
     async def arizona(ctx):

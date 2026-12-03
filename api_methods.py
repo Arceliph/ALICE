@@ -10,7 +10,7 @@ import random
 import os
 
 class api_methods():
-    DISCORD_SIZE_LIMIT_BYTES = 10_000_000
+    DISCORD_SIZE_LIMIT_BYTES = 20_000_000 #20 Megabyte limit
     
     def __init__(self, ):
         self.LLM_API_KEY = os.getenv("LLM_KEY")
@@ -25,7 +25,7 @@ class api_methods():
 
 
     def resize_image_bytes(self, img_buffer, target_filesize, tolerance=5):
-        """reads an image from a buffer and resizes in bytes instead of image dimensions"""
+        """Reads an image from a buffer and resizes by bytes instead of image dimensions"""
         #TODO: This appears to resize to an acceptable size, but not the maximizing size that could be given
         img = img_orig = Image.open(img_buffer).convert("RGB")
 
@@ -72,18 +72,22 @@ class api_methods():
                     fox_image_data = io.BytesIO(await fox_image_request.read())
                     await ctx.send(file=discord.File(fox_image_data, f"random_fox_{fox_image_number}.jpg"))
     
+    async def safebooru_count_api(self, tag_name):
+        url = f"https://safebooru.org/index.php?page=dapi&s=post&q=index&tags={tag_name}&limit=0"
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url) as sbr_request:
+                if sbr_request.status != 200:
+                    return await ctx.send(f"Safebooru API failed with HTTP Status {sbr_request.status}")
+            
+                sbr_xml_data = await sbr_request.read()
+                root = ET.fromstring(sbr_xml_data)
+                post_count = (int) (root.attrib.get("count"))
+                return post_count
+
     async def safebooru_request_api(self, ctx, tag_name, post_count=None):
         #Find out post count or jump to a certain safebooru ID
         if not post_count:
-            url = f"https://safebooru.org/index.php?page=dapi&s=post&q=index&tags={tag_name}&limit=0"
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url) as sbr_request:
-                    if sbr_request.status != 200:
-                        return await ctx.send(f"Safebooru API failed with HTTP Status {sbr_request.status}")
-                
-                    sbr_xml_data = await sbr_request.read()
-                    root = ET.fromstring(sbr_xml_data)
-                    post_count = (int) (root.attrib.get("count"))
+            post_count = self.safebooru_count_api(tag_name)
             
         #Determine which image to randomly grab
         post_count_pages = (post_count//100)*100
