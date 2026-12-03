@@ -21,6 +21,8 @@ def ALICE():
 
     api_toolkit = api_methods.api_methods()
 
+    sbr_waifu_dict = {"furina":"furina_(genshin_impact)"}
+
 
     @bot.event
     async def on_ready():
@@ -80,9 +82,9 @@ def ALICE():
     async def badapple(ctx):
         await ctx.send(file=discord.File("./BadApple.mp4", filename="BadApple.mp4"))#, embed=embed)
 
-    #Access Randomfox API to display an image of a random fox
     @bot.command()
     async def fox(ctx):
+        """Access Randomfox API to display an image of a random fox"""
         await api_toolkit.fox_api(ctx)
         
     #Access Safebooru's API and pull a random Furina image
@@ -94,6 +96,12 @@ def ALICE():
     @bot.command()
     async def hutao(ctx):
         await api_toolkit.hu_tao_api(ctx)
+
+    @bot.command()
+    async def rw(ctx, *, msg):
+        """Access Safebooru's API for a defined tag"""
+        msg = sbr_waifu_dict.get(msg)
+        await api_toolkit.safebooru_request_api(ctx, tag_name=msg)
 
     @bot.command()
     async def arizona(ctx):

@@ -71,6 +71,47 @@ class api_methods():
                 async with session.get(fox_image_loc) as fox_image_request:
                     fox_image_data = io.BytesIO(await fox_image_request.read())
                     await ctx.send(file=discord.File(fox_image_data, f"random_fox_{fox_image_number}.jpg"))
+    
+    async def safebooru_request_api(self, ctx, tag_name, post_count=None):
+        #Find out post count or jump to a certain safebooru ID
+        if not post_count:
+            url = f"https://safebooru.org/index.php?page=dapi&s=post&q=index&tags={tag_name}&limit=0"
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url) as sbr_request:
+                    if sbr_request.status != 200:
+                        return await ctx.send(f"Safebooru API failed with HTTP Status {sbr_request.status}")
+                
+                    sbr_xml_data = await sbr_request.read()
+                    root = ET.fromstring(sbr_xml_data)
+                    post_count = (int) (root.attrib.get("count"))
+            
+        #Determine which image to randomly grab
+        post_count_pages = (post_count//100)*100
+        random_limit = random.randint(0, post_count_pages)
+        sbr_img_index = random.randint(0, random_limit - post_count_pages if random_limit == post_count_pages else 99)
+        sbr_img_number = random_limit * 100 + sbr_img_index
+
+        #Random Image ID -> Image URL
+        async with aiohttp.ClientSession() as session:
+            url = f"https://safebooru.org/index.php?page=dapi&s=post&q=index&tags={tag_name}"
+            async with session.get(url) as sbr_request:
+                if sbr_request.status != 200:
+                    return await ctx.send(f"Safebooru API failed with HTTP Status {sbr_request.status}")
+                sbr_xml_data = await sbr_request.read()
+                root = ET.fromstring(sbr_xml_data)
+                root_post = root.findall("post")[sbr_img_index]
+                sbr_img_loc = root_post.attrib.get("file_url")
+
+                #Post the image to Discord, resize if it exceeds the file size limit
+                async with session.get(sbr_img_loc) as sbr_image_request:
+                    sbr_image_data = io.BytesIO(await sbr_image_request.read())
+                    if len(sbr_image_data.getvalue()) >= self.DISCORD_SIZE_LIMIT_BYTES:
+                        print(f"Resizing Image {sbr_img_number}")
+                        sbr_image_data = self.resize_image_bytes(sbr_image_data, self.DISCORD_SIZE_LIMIT_BYTES)
+                    await ctx.send(file=discord.File(sbr_image_data, f"random_{tag_name}_{sbr_img_number}.jpg"))
+
+
+
 
 
     async def furina_api(self, ctx, id_num=None):

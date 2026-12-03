@@ -4,3 +4,8 @@ discord.log
 TODO.txt
 .env
 __pycache__
+Dockerfile
+.venv
+poetry.lock
+ALICE.code-workspace
+pyproject.toml
